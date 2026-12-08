@@ -33,6 +33,13 @@ export function toDateKey(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+/** Shifts a valid YYYY-MM-DD key by whole days, using local calendar arithmetic. */
+export function addDays(date: string, days: number): string {
+  const shifted = toLocalDateTime(date, 0)
+  shifted.setDate(shifted.getDate() + days)
+  return toDateKey(shifted)
+}
+
 /** Builds a local Date from a valid YYYY-MM-DD key and minutes since midnight. */
 export function toLocalDateTime(date: string, minutes: number): Date {
   const [year = 0, month = 1, day = 1] = date.split('-').map(Number)

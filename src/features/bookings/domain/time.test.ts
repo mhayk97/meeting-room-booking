@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatTime, isValidDate, parseTime, toDateKey, toLocalDateTime } from './time'
+import { addDays, formatTime, isValidDate, parseTime, toDateKey, toLocalDateTime } from './time'
 
 describe('parseTime', () => {
   it.each([
@@ -63,6 +63,21 @@ describe('toDateKey', () => {
   it('keeps the local date right after midnight and right before the next one', () => {
     expect(toDateKey(new Date(2026, 0, 5, 0, 30))).toBe('2026-01-05')
     expect(toDateKey(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05')
+  })
+})
+
+describe('addDays', () => {
+  it.each([
+    ['2026-12-08', 1, '2026-12-09'],
+    ['2026-12-08', -1, '2026-12-07'],
+    ['2026-12-31', 1, '2027-01-01'],
+    ['2027-01-01', -1, '2026-12-31'],
+    ['2028-02-28', 1, '2028-02-29'],
+    ['2026-02-28', 1, '2026-03-01'],
+    ['2026-03-29', 1, '2026-03-30'], // EU daylight saving switch
+    ['2026-03-08', 1, '2026-03-09'], // US daylight saving switch
+  ])('%s %+i -> %s', (date, days, expected) => {
+    expect(addDays(date, days)).toBe(expected)
   })
 })
 
