@@ -1,0 +1,7 @@
+export const WORKING_DAY_START_MINUTES = 9 * 60
+export const WORKING_DAY_END_MINUTES = 18 * 60
+
+export const MIN_BOOKING_DURATION_MINUTES = 30
+export const MAX_BOOKING_DURATION_MINUTES = 2 * 60
+
+export const TITLE_MAX_LENGTH = 100
