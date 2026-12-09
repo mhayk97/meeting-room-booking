@@ -233,7 +233,7 @@ describe('BookingsPage: creating', () => {
     expect(db.listByDate('2026-12-09')).toHaveLength(1)
   })
 
-  it('keeps the input after a 409, refreshes the schedule and highlights the conflict', async () => {
+  it('keeps the input after a 409, then saves another free time', async () => {
     const user = userEvent.setup()
     armConflictSimulation()
     renderPage()
@@ -252,8 +252,20 @@ describe('BookingsPage: creating', () => {
     )
     expect(screen.getByText('Booked by someone else')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByText('Team sync')).not.toBeInTheDocument()
+    await user.click(field('Start'))
+    await user.click(screen.getByRole('option', { name: '14:00' }))
+
+    expect(field('Start')).toHaveValue('14:00')
+    expect(field('End')).toHaveValue('15:00')
+
+    await user.click(submitButton('Create booking'))
+
+    await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
+    expect(await screen.findByText('Team sync')).toBeInTheDocument()
+    expect(screen.getByText('Booked by someone else')).toBeInTheDocument()
+    expect(db.listByDate('2026-12-09')).toContainEqual(
+      expect.objectContaining({ start: '14:00', end: '15:00', title: 'Team sync' }),
+    )
   })
 
   it('blocks submitting when the refresh after a 409 fails, until it is reloaded', async () => {
@@ -310,6 +322,34 @@ describe('BookingsPage: editing', () => {
     expect(await screen.findByText('Design review')).toBeInTheDocument()
     expect(screen.getByText('Sprint planning')).toBeInTheDocument()
     expect(db.findById('a')).toMatchObject({ date: '2026-12-10', start: '13:00' })
+  })
+
+  it('keeps the edit open after a 409 on the new date', async () => {
+    const user = userEvent.setup()
+    armConflictSimulation()
+    renderPage()
+    await screen.findByText('Design review')
+    await user.click(screen.getByRole('button', { name: 'Edit Design review' }))
+
+    fireEvent.change(field('Date'), { target: { value: '2026-12-10' } })
+    await waitFor(() => expect(submitButton('Save changes')).toBeEnabled())
+
+    await user.click(submitButton('Save changes'))
+
+    const alert = await within(dialog()).findByRole('alert')
+    expect(alert).toHaveTextContent('This time was just booked')
+    expect(field('Date')).toHaveValue('2026-12-10')
+    expect(field('Start')).toHaveValue('13:00')
+    expect(field('End')).toHaveValue('14:00')
+    expect(await within(dialog()).findAllByText('This time overlaps another booking.')).not.toEqual(
+      [],
+    )
+    expect(new URLSearchParams(window.location.search).get('date')).toBeNull()
+    expect(screen.getByText('Design review')).toBeInTheDocument()
+    expect(db.findById('a')).toMatchObject({ date: '2026-12-09', start: '13:00', end: '14:00' })
+    expect(db.listByDate('2026-12-10')).toContainEqual(
+      expect.objectContaining({ start: '13:00', end: '14:00', title: 'Booked by someone else' }),
+    )
   })
 
   it('validates against the bookings of the new date', async () => {
