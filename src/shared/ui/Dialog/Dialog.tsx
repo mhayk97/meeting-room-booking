@@ -40,20 +40,29 @@ export function Dialog({
           className={styles.content}
           {...restoreFocus}
           onPointerDownOutside={(event) => event.preventDefault()}
+          onEscapeKeyDown={(event) => {
+            // An open popup (combobox, …) handles the first Escape itself.
+            const target = event.target
+            if (target instanceof Element && target.closest('[data-popup-open]')) {
+              event.preventDefault()
+            }
+          }}
           {...(description ? {} : { 'aria-describedby': undefined })}
         >
-          <header className={styles.header}>
-            <RadixDialog.Title className={styles.title}>{title}</RadixDialog.Title>
-            <RadixDialog.Close asChild>
-              <IconButton icon={X} label="Close" size="sm" disabled={isBusy} />
-            </RadixDialog.Close>
-          </header>
-          {description && (
-            <RadixDialog.Description className={styles.description}>
-              {description}
-            </RadixDialog.Description>
-          )}
-          {children}
+          <div className={styles.body}>
+            <header className={styles.header}>
+              <RadixDialog.Title className={styles.title}>{title}</RadixDialog.Title>
+              <RadixDialog.Close asChild>
+                <IconButton icon={X} label="Close" size="sm" disabled={isBusy} />
+              </RadixDialog.Close>
+            </header>
+            {description && (
+              <RadixDialog.Description className={styles.description}>
+                {description}
+              </RadixDialog.Description>
+            )}
+            {children}
+          </div>
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../Button/Button'
 import { ConfirmDialog } from './ConfirmDialog'
 
-const renderDialog = (props: { isConfirming?: boolean } = {}) => {
+const renderDialog = (props: { isConfirming?: boolean; isConfirmDisabled?: boolean } = {}) => {
   const onConfirm = vi.fn()
   const onOpenChange = vi.fn()
   render(
@@ -84,5 +84,14 @@ describe('ConfirmDialog', () => {
     expect(onOpenChange).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Delete' })).toHaveAttribute('aria-busy', 'true')
+  })
+
+  it('can disable confirming while still allowing to dismiss', async () => {
+    const { onOpenChange } = renderDialog({ isConfirmDisabled: true })
+
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 })

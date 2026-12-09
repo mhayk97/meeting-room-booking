@@ -1,8 +1,16 @@
-import { render, screen, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  waitForElementToBeRemoved,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BOOKINGS_API_PATH } from '@/features/bookings/api/contract'
+import { armConflictSimulation } from '@/mocks/conflictSimulation'
 import { db } from '@/mocks/db'
 import { server } from '@/mocks/node'
 import { API_BASE_URL } from '@/shared/api/client'
@@ -100,5 +108,346 @@ describe('BookingsPage', () => {
 
     expect(await screen.findByText('Design review')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+const dialog = () => screen.getByRole('dialog')
+const field = (name: string) => within(dialog()).getByLabelText(name)
+const submitButton = (name: string) => within(dialog()).getByRole('button', { name })
+
+describe('BookingsPage: creating', () => {
+  it('creates a booking from the header with the first free slot preselected', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Design review')
+
+    await user.click(screen.getByRole('button', { name: 'New booking' }))
+
+    expect(dialog()).toHaveAccessibleName('New booking')
+    expect(field('Date')).toHaveValue('2026-12-09')
+    expect(field('Start')).toHaveValue('11:20')
+    expect(field('End')).toHaveValue('12:20')
+
+    await user.type(field('Title'), 'Team sync')
+    await user.click(submitButton('Create booking'))
+
+    await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
+    expect(await screen.findByText('Team sync')).toBeInTheDocument()
+    expect(db.listByDate('2026-12-09')).toContainEqual(
+      expect.objectContaining({ start: '11:20', end: '12:20', title: 'Team sync' }),
+    )
+  })
+
+  it('preselects the clicked free block', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Design review')
+
+    await user.click(screen.getByRole('button', { name: 'Book a time between 14:00–18:00' }))
+
+    expect(field('Start')).toHaveValue('14:00')
+    expect(field('End')).toHaveValue('15:00')
+  })
+
+  it('preselects an exact free interval that is not on the 5-minute step', async () => {
+    db.reset([
+      { id: 'a', date: '2026-12-09', start: '11:20', end: '12:03' },
+      { id: 'b', date: '2026-12-09', start: '12:33', end: '18:00' },
+    ])
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Book a time between 12:03–12:33' }))
+
+    expect(field('Start')).toHaveValue('12:03')
+    expect(field('End')).toHaveValue('12:33')
+  })
+
+  it('accepts a typed minute that is not on the 5-minute step', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Design review')
+    await user.click(screen.getByRole('button', { name: 'New booking' }))
+
+    await user.clear(field('Start'))
+    await user.type(field('Start'), '14:07')
+
+    expect(field('End')).toHaveValue('12:20')
+
+    await user.keyboard('{Enter}')
+
+    expect(field('Start')).toHaveValue('14:07')
+    expect(field('End')).toHaveValue('15:07')
+
+    await user.click(submitButton('Create booking'))
+
+    await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
+    expect(db.listByDate('2026-12-09')).toContainEqual(
+      expect.objectContaining({ start: '14:07', end: '15:07' }),
+    )
+  })
+
+  it('disables the fields while the booking is being saved', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.post(BOOKINGS_URL, async () => {
+        await delay(400)
+        return HttpResponse.json(
+          { id: 'new', date: '2026-12-09', start: '11:20', end: '12:20' },
+          { status: 201 },
+        )
+      }),
+    )
+    renderPage()
+    await screen.findByText('Design review')
+    await user.click(screen.getByRole('button', { name: 'New booking' }))
+    await user.click(submitButton('Create booking'))
+
+    expect(field('Date')).toBeDisabled()
+    expect(field('Start')).toBeDisabled()
+    expect(field('End')).toBeDisabled()
+    expect(field('Title')).toBeDisabled()
+
+    await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
+  })
+
+  it('disables creating when no slot is left', async () => {
+    db.reset([{ id: 'x', date: '2026-12-09', start: '11:00', end: '18:00' }])
+    renderPage()
+    await screen.findByText('Untitled booking')
+
+    expect(screen.getByRole('button', { name: 'New booking' })).toBeDisabled()
+  })
+
+  it('validates on the client before sending', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Design review')
+    await user.click(screen.getByRole('button', { name: 'New booking' }))
+
+    await user.click(field('Title'))
+    await user.paste('x'.repeat(101))
+    await user.click(submitButton('Create booking'))
+
+    expect(await within(dialog()).findByText('Title can be at most 100 characters.')).toBeVisible()
+    expect(db.listByDate('2026-12-09')).toHaveLength(1)
+  })
+
+  it('keeps the input after a 409, refreshes the schedule and highlights the conflict', async () => {
+    const user = userEvent.setup()
+    armConflictSimulation()
+    renderPage()
+    await screen.findByText('Design review')
+    await user.click(screen.getByRole('button', { name: 'New booking' }))
+    await user.type(field('Title'), 'Team sync')
+
+    await user.click(submitButton('Create booking'))
+
+    const alert = await within(dialog()).findByRole('alert')
+    expect(alert).toHaveTextContent('This time was just booked')
+    expect(field('Title')).toHaveValue('Team sync')
+    expect(field('Start')).toHaveValue('11:20')
+    expect(await within(dialog()).findAllByText('This time overlaps another booking.')).not.toEqual(
+      [],
+    )
+    expect(screen.getByText('Booked by someone else')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByText('Team sync')).not.toBeInTheDocument()
+  })
+
+  it('blocks submitting when the refresh after a 409 fails, until it is reloaded', async () => {
+    const user = userEvent.setup()
+    armConflictSimulation()
+    renderPage()
+    await screen.findByText('Design review')
+    await user.click(screen.getByRole('button', { name: 'New booking' }))
+    server.use(
+      http.get(
+        BOOKINGS_URL,
+        () => HttpResponse.json({ code: 'SERVER_ERROR', message: 'Boom' }, { status: 500 }),
+        { once: true },
+      ),
+    )
+
+    await user.click(submitButton('Create booking'))
+
+    expect(
+      await within(dialog()).findByText("Couldn't check availability for this date"),
+    ).toBeInTheDocument()
+    expect(dialog()).toHaveTextContent("the latest schedule couldn't be loaded")
+    expect(dialog()).not.toHaveTextContent('has been refreshed')
+    expect(submitButton('Create booking')).toBeDisabled()
+
+    await user.click(within(dialog()).getByRole('button', { name: 'Try again' }))
+
+    expect(await within(dialog()).findByText(/has been refreshed/)).toBeInTheDocument()
+    expect(within(dialog()).getAllByText('This time overlaps another booking.')).not.toEqual([])
+    expect(submitButton('Create booking')).toBeEnabled()
+  })
+})
+
+describe('BookingsPage: editing', () => {
+  it('moves a booking to another date and follows it there', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Design review')
+    await user.click(screen.getByRole('button', { name: 'Edit Design review' }))
+
+    expect(dialog()).toHaveAccessibleName('Edit booking')
+    expect(submitButton('Save changes')).toBeDisabled()
+
+    fireEvent.change(field('Date'), { target: { value: '2026-12-10' } })
+
+    expect(within(dialog()).getByText('Checking availability…')).toBeInTheDocument()
+    expect(submitButton('Save changes')).toBeDisabled()
+    await waitFor(() => expect(submitButton('Save changes')).toBeEnabled())
+
+    await user.click(submitButton('Save changes'))
+
+    await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
+    expect(new URLSearchParams(window.location.search).get('date')).toBe('2026-12-10')
+    expect(await screen.findByText('Design review')).toBeInTheDocument()
+    expect(screen.getByText('Sprint planning')).toBeInTheDocument()
+    expect(db.findById('a')).toMatchObject({ date: '2026-12-10', start: '13:00' })
+  })
+
+  it('validates against the bookings of the new date', async () => {
+    db.insert({ date: '2026-12-10', start: '13:30', end: '14:30', title: 'Retro' })
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Design review')
+    await user.click(screen.getByRole('button', { name: 'Edit Design review' }))
+
+    fireEvent.change(field('Date'), { target: { value: '2026-12-10' } })
+    await waitFor(() => expect(submitButton('Save changes')).toBeEnabled())
+
+    await user.click(field('Start'))
+    expect(screen.getByRole('option', { name: '13:00' })).toHaveAttribute('aria-selected', 'true')
+    await user.keyboard('{Escape}')
+
+    await user.click(field('End'))
+    expect(screen.getByRole('option', { name: '14:00 (unavailable)' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+
+    await user.click(submitButton('Save changes'))
+
+    expect(await within(dialog()).findAllByText('This time overlaps another booking.')).not.toEqual(
+      [],
+    )
+    expect(db.findById('a')).toMatchObject({ date: '2026-12-09' })
+  })
+
+  it('keeps valid times that are not on the 5-minute step', async () => {
+    db.insert({ date: '2026-12-10', start: '14:03', end: '15:03', title: 'Off-step' })
+    const user = userEvent.setup()
+    renderPage('/?date=2026-12-10')
+    await screen.findByText('Off-step')
+
+    await user.click(screen.getByRole('button', { name: 'Edit Off-step' }))
+
+    expect(field('Start')).toHaveValue('14:03')
+    expect(field('End')).toHaveValue('15:03')
+
+    await user.click(field('Start'))
+    expect(screen.getByRole('option', { name: '14:03' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /unavailable/ })).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
+
+    await user.click(field('End'))
+    expect(screen.getByRole('option', { name: '15:03' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /unavailable/ })).not.toBeInTheDocument()
+
+    await user.type(field('Title'), ' v2')
+    await user.click(submitButton('Save changes'))
+
+    await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
+    expect(await screen.findByText('Off-step v2')).toBeInTheDocument()
+  })
+
+  it('explains when the booking has started meanwhile', async () => {
+    server.use(
+      http.patch(
+        `${BOOKINGS_URL}/:id`,
+        () =>
+          HttpResponse.json(
+            { code: 'BOOKING_LOCKED', message: 'Locked' },
+            {
+              status: 403,
+            },
+          ),
+        { once: true },
+      ),
+    )
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Design review')
+    await user.click(screen.getByRole('button', { name: 'Edit Design review' }))
+
+    await user.type(field('Title'), ' v2')
+    await user.click(submitButton('Save changes'))
+
+    expect(await within(dialog()).findByRole('alert')).toHaveTextContent(
+      'This booking has already started',
+    )
+    expect(submitButton('Save changes')).toBeDisabled()
+  })
+})
+
+describe('BookingsPage: deleting', () => {
+  it('deletes a booking after confirmation', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Design review')
+
+    await user.click(screen.getByRole('button', { name: 'Delete Design review' }))
+    const confirm = screen.getByRole('alertdialog')
+    expect(confirm).toHaveTextContent('"Design review" on Wednesday, December 9, 13:00–14:00')
+
+    await user.click(within(confirm).getByRole('button', { name: 'Delete' }))
+
+    await waitForElementToBeRemoved(() => screen.queryByText('Design review'))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(db.findById('a')).toBeUndefined()
+  })
+
+  it('does not allow retrying once the booking has started', async () => {
+    server.use(
+      http.delete(
+        `${BOOKINGS_URL}/:id`,
+        () => HttpResponse.json({ code: 'BOOKING_LOCKED', message: 'Locked' }, { status: 403 }),
+        { once: true },
+      ),
+    )
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Design review')
+
+    await user.click(screen.getByRole('button', { name: 'Delete Design review' }))
+    const confirm = screen.getByRole('alertdialog')
+    await user.click(within(confirm).getByRole('button', { name: 'Delete' }))
+
+    expect(await within(confirm).findByRole('alert')).toHaveTextContent(
+      'This booking has already started',
+    )
+    expect(within(confirm).getByRole('button', { name: 'Delete' })).toBeDisabled()
+    expect(within(confirm).getByRole('button', { name: 'Cancel' })).toBeEnabled()
+  })
+
+  it('keeps the booking when cancelled', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Design review')
+
+    await user.click(screen.getByRole('button', { name: 'Delete Design review' }))
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }),
+    )
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByText('Design review')).toBeInTheDocument()
+    expect(db.findById('a')).toBeDefined()
   })
 })

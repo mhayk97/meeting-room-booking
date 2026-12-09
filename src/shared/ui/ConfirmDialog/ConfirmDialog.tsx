@@ -15,6 +15,8 @@ type ConfirmDialogProps = {
   onConfirm: () => void
   /** While true the dialog cannot be dismissed and the confirm button shows a spinner. */
   isConfirming?: boolean
+  /** E.g. when confirming again cannot succeed; the dialog can still be dismissed. */
+  isConfirmDisabled?: boolean
   tone?: 'danger' | 'primary'
   /** Extra content above the actions, e.g. an error alert. */
   children?: ReactNode
@@ -30,6 +32,7 @@ export function ConfirmDialog({
   cancelLabel = 'Cancel',
   onConfirm,
   isConfirming = false,
+  isConfirmDisabled = false,
   tone = 'danger',
   children,
 }: ConfirmDialogProps) {
@@ -55,6 +58,7 @@ export function ConfirmDialog({
             <Button
               variant={tone === 'danger' ? 'danger' : 'primary'}
               isLoading={isConfirming}
+              disabled={isConfirmDisabled}
               onClick={onConfirm}
             >
               {confirmLabel}

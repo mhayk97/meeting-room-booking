@@ -79,6 +79,15 @@ describe('buildDaySchedule', () => {
     expect(schedule.availableMinutes).toBe(0)
   })
 
+  it('counts a 30-minute gap that is not on a 5-minute step', () => {
+    const bookings = [booking('a', '09:00', '10:03'), booking('b', '10:33', '18:00')]
+
+    const schedule = buildDaySchedule(TODAY, bookings, at(8))
+
+    expect(describeSegments(schedule.segments)).toContainEqual(['free', 603, 633, true])
+    expect(schedule.availableMinutes).toBe(30)
+  })
+
   it('shows a past date as bookings plus past time only', () => {
     const bookings = [booking('a', '10:00', '11:00', '2026-12-08')]
 

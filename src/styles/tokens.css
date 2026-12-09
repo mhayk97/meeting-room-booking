@@ -27,6 +27,7 @@
   --color-warning-border: #fde68a;
   --color-success: #15803d;
   --color-success-soft: #f0fdf4;
+  --color-success-soft-hover: #e3f8ea;
   --color-success-border: #bbf7d0;
   --color-info: #1d4ed8;
   --color-info-soft: #eff6ff;
@@ -83,4 +84,5 @@
   /* Layers */
   --z-overlay: 50;
   --z-dialog: 51;
+  --z-popover: 60;
 }

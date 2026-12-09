@@ -12,13 +12,14 @@ export type BookingStatus = 'upcoming' | 'in-progress' | 'ended'
 
 export type ScheduleSegment =
   | { kind: 'booking'; range: TimeRange; booking: Booking; status: BookingStatus }
+  /** `isBookable`: the gap is long enough for the minimum duration, at any minute. */
   | { kind: 'free'; range: TimeRange; isBookable: boolean }
   | { kind: 'past'; range: TimeRange }
 
 export type DaySchedule = {
   segments: ScheduleSegment[]
   bookingCount: number
-  /** Total length of free intervals that fit at least the minimum booking duration. */
+  /** Total length of the bookable free intervals. */
   availableMinutes: number
 }
 
@@ -43,11 +44,10 @@ export function buildDaySchedule(date: string, bookings: Booking[], now: Date): 
         : []
     })
 
-  const freeIntervals = getFreeIntervals(date, bookings, now)
-  const freeSegments = freeIntervals.map((range): ScheduleSegment => ({
-    kind: 'free',
+  const freeSegments = getFreeIntervals(date, bookings, now).map((range) => ({
+    kind: 'free' as const,
     range,
-    isBookable: getDuration(range) >= MIN_BOOKING_DURATION_MINUTES,
+    isBookable: range.end - range.start >= MIN_BOOKING_DURATION_MINUTES,
   }))
 
   const segments: ScheduleSegment[] = []
@@ -67,10 +67,9 @@ export function buildDaySchedule(date: string, bookings: Booking[], now: Date): 
     segments.push({ kind: 'past', range: { start: cursor, end: WORKING_DAY_END_MINUTES } })
   }
 
-  const availableMinutes = freeIntervals
-    .map(getDuration)
-    .filter((duration) => duration >= MIN_BOOKING_DURATION_MINUTES)
-    .reduce((total, duration) => total + duration, 0)
+  const availableMinutes = freeSegments
+    .filter((segment) => segment.isBookable)
+    .reduce((total, segment) => total + getDuration(segment.range), 0)
 
   return { segments, bookingCount: bookingSegments.length, availableMinutes }
 }
