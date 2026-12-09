@@ -7,9 +7,12 @@
 }
 
 .stepper {
-  display: flex;
+  display: grid;
+  grid-template-columns: var(--control-height-md) minmax(0, 1fr) var(--control-height-md);
   align-items: center;
-  gap: var(--space-2);
+  column-gap: var(--space-2);
+  /* Wide enough for the longest date plus a Yesterday/Tomorrow badge, so the arrows stay put. */
+  width: 26rem;
 }
 
 .label {
@@ -17,9 +20,10 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-width: 15rem;
+  min-width: 0;
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
 }
 
 .badge {
@@ -54,13 +58,12 @@
   }
 
   .stepper {
-    justify-content: space-between;
+    width: 100%;
   }
 
   .label {
-    flex: 1;
     flex-wrap: wrap;
-    min-width: 0;
+    white-space: normal;
     text-align: center;
   }
 }

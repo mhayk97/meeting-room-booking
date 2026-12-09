@@ -18,6 +18,10 @@ type ComboboxProps = Omit<ComponentProps<'input'>, 'children' | 'value' | 'defau
   normalize?: (text: string) => string
   /** Narrows the suggestions while typing. Typed text can still be committed when nothing matches. */
   filter?: (option: ComboboxOption, query: string) => boolean
+  /** Rewrites text as it is typed. Selection and committed values are not rewritten. */
+  formatDraft?: (value: string) => string
+  /** The draft after formatDraft, and only when that text changed. */
+  onDraftChange?: (value: string) => void
   emptyMessage?: string
   noResultsMessage?: string
   suggestionName?: string
@@ -28,6 +32,8 @@ export function Combobox({
   value = '',
   normalize = (text) => text,
   filter,
+  formatDraft,
+  onDraftChange,
   emptyMessage = 'Nothing to choose',
   noResultsMessage = 'No matches',
   suggestionName = 'suggestions',
@@ -35,7 +41,15 @@ export function Combobox({
   ...field
 }: ComboboxProps) {
   const [anchor, setAnchor] = useState<HTMLDivElement | null>(null)
-  const input = useComboboxInput({ options, value, normalize, filter, ...field })
+  const input = useComboboxInput({
+    options,
+    value,
+    normalize,
+    filter,
+    formatDraft,
+    onDraftChange,
+    ...field,
+  })
   const menuStyle = useMenuPosition(input.isOpen, anchor)
   const menuMaxHeight = typeof menuStyle.maxHeight === 'number' ? menuStyle.maxHeight : null
   useMenuScroll({

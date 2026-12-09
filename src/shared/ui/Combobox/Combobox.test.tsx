@@ -14,13 +14,17 @@ const options: ComboboxOption[] = [
 
 function ControlledCombobox({
   onChange,
+  onDraftChange,
   initial = '10:00',
   normalize = (text: string) => text.trim(),
+  formatDraft,
   filter,
 }: {
   onChange?: (value: string) => void
+  onDraftChange?: (value: string) => void
   initial?: string
   normalize?: (text: string) => string
+  formatDraft?: (value: string) => string
   filter?: (option: ComboboxOption, query: string) => boolean
 }) {
   const [value, setValue] = useState(initial)
@@ -30,7 +34,9 @@ function ControlledCombobox({
       options={options}
       value={value}
       normalize={normalize}
+      formatDraft={formatDraft}
       filter={filter}
+      onDraftChange={onDraftChange}
       onChange={(event) => {
         setValue(event.target.value)
         onChange?.(event.target.value)
@@ -91,6 +97,29 @@ describe('Combobox', () => {
 
     expect(onChange).toHaveBeenCalledWith('10:03')
     expect(input).toHaveValue('10:03')
+  })
+
+  it('rewrites the draft and reports it only when the text changes', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const onDraftChange = vi.fn()
+    render(
+      <ControlledCombobox
+        initial=""
+        onChange={onChange}
+        onDraftChange={onDraftChange}
+        formatDraft={(value) => value.replace(/\D/g, '').slice(0, 2)}
+      />,
+    )
+
+    const input = screen.getByRole('combobox', { name: 'Start' })
+    await user.type(input, '1a2')
+
+    expect(input).toHaveValue('12')
+    expect(onDraftChange).toHaveBeenCalledTimes(2)
+    expect(onDraftChange).toHaveBeenNthCalledWith(1, '1')
+    expect(onDraftChange).toHaveBeenNthCalledWith(2, '12')
+    expect(onChange).not.toHaveBeenCalled()
   })
 
   it('keeps typed text that matches no suggestion', async () => {

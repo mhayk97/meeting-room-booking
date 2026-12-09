@@ -45,8 +45,17 @@ export function useBookingForm({ mode, now, onSaved }: UseBookingFormOptions) {
     resolver: bookingFormResolver,
     context: { getBookings, excludeId: booking?.id },
   })
-  const { register, control, getValues, setValue, setError, trigger, handleSubmit, formState } =
-    form
+  const {
+    register,
+    control,
+    getValues,
+    setValue,
+    setError,
+    clearErrors,
+    trigger,
+    handleSubmit,
+    formState,
+  } = form
   const { isSubmitted, isSubmitting, isDirty, errors } = formState
 
   const [targetDate, start, end] = useWatch({ control, name: ['date', 'start', 'end'] })
@@ -73,6 +82,11 @@ export function useBookingForm({ mode, now, onSaved }: UseBookingFormOptions) {
   // The booking is gone or has started: retrying cannot succeed.
   const isBookingUnavailable =
     submitError !== null && (isApiError(submitError, 403) || isApiError(submitError, 404))
+
+  // A valid HH:mm clears a format error while typing. Overlap and the other rules wait for commit or blur.
+  const clearFormatError = (field: 'start' | 'end', draft: string) => {
+    if (errors[field]?.type === 'INVALID_TIME' && parseTime(draft) !== null) clearErrors(field)
+  }
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null)
@@ -111,24 +125,36 @@ export function useBookingForm({ mode, now, onSaved }: UseBookingFormOptions) {
     onSubmit,
     fields: {
       date: register('date'),
-      start: register('start', {
-        // The time field reports a change only once the text is committed (suggestion, Enter or blur).
-        // Follow the end then, and only for a start that can actually be booked.
-        onChange: (event: ChangeEvent<HTMLInputElement>) => {
-          const startMinutes = parseTime(event.target.value)
-          if (
-            !freeIntervals ||
-            startMinutes === null ||
-            !isAvailableStart(startMinutes, freeIntervals)
-          ) {
-            return
-          }
-          const nextEnd = adjustEndForStart(event.target.value, getValues('end'), freeIntervals)
-          if (nextEnd === getValues('end')) return
-          setValue('end', nextEnd, { shouldDirty: true, shouldValidate: isSubmitted })
-        },
-      }),
-      end: register('end'),
+      start: {
+        ...register('start', {
+          // The time field reports a change only once the text is committed (suggestion, Enter or blur).
+          // Follow the end then, and only for a start that can actually be booked.
+          onChange: (event: ChangeEvent<HTMLInputElement>) => {
+            const startMinutes = parseTime(event.target.value)
+            if (
+              freeIntervals &&
+              startMinutes !== null &&
+              isAvailableStart(startMinutes, freeIntervals)
+            ) {
+              const nextEnd = adjustEndForStart(event.target.value, getValues('end'), freeIntervals)
+              if (nextEnd !== getValues('end')) {
+                setValue('end', nextEnd, { shouldDirty: true, shouldValidate: isSubmitted })
+                void trigger('end')
+              }
+            }
+            void trigger('start')
+          },
+          onBlur: () => void trigger('start'),
+        }),
+        onDraftChange: (draft: string) => clearFormatError('start', draft),
+      },
+      end: {
+        ...register('end', {
+          onChange: () => void trigger('end'),
+          onBlur: () => void trigger('end'),
+        }),
+        onDraftChange: (draft: string) => clearFormatError('end', draft),
+      },
       title: register('title'),
     },
   }

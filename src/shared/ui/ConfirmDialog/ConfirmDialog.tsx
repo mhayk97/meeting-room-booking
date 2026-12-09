@@ -45,24 +45,26 @@ export function ConfirmDialog({
       <AlertDialog.Portal>
         <AlertDialog.Overlay className={dialogStyles.overlay} />
         <AlertDialog.Content className={dialogStyles.content} {...restoreFocus}>
-          <AlertDialog.Title className={dialogStyles.title}>{title}</AlertDialog.Title>
-          <AlertDialog.Description className={dialogStyles.description}>
-            {description}
-          </AlertDialog.Description>
-          {children}
-          <DialogActions>
-            <AlertDialog.Cancel asChild>
-              <Button disabled={isConfirming}>{cancelLabel}</Button>
-            </AlertDialog.Cancel>
-            <Button
-              variant={tone === 'danger' ? 'danger' : 'primary'}
-              isLoading={isConfirming}
-              disabled={isConfirmDisabled}
-              onClick={onConfirm}
-            >
-              {confirmLabel}
-            </Button>
-          </DialogActions>
+          <div className={dialogStyles.body}>
+            <AlertDialog.Title className={dialogStyles.title}>{title}</AlertDialog.Title>
+            <AlertDialog.Description className={dialogStyles.description}>
+              {description}
+            </AlertDialog.Description>
+            {children}
+            <DialogActions>
+              <AlertDialog.Cancel asChild>
+                <Button disabled={isConfirming}>{cancelLabel}</Button>
+              </AlertDialog.Cancel>
+              <Button
+                variant={tone === 'danger' ? 'danger' : 'primary'}
+                isLoading={isConfirming}
+                disabled={isConfirmDisabled}
+                onClick={onConfirm}
+              >
+                {confirmLabel}
+              </Button>
+            </DialogActions>
+          </div>
         </AlertDialog.Content>
       </AlertDialog.Portal>
     </AlertDialog.Root>

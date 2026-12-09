@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../Button/Button'
+import dialogStyles from '../Dialog/Dialog.module.css'
 import { ConfirmDialog } from './ConfirmDialog'
 
 const renderDialog = (props: { isConfirming?: boolean; isConfirmDisabled?: boolean } = {}) => {
@@ -27,7 +28,13 @@ describe('ConfirmDialog', () => {
     renderDialog()
 
     const dialog = screen.getByRole('alertdialog', { name: 'Delete booking?' })
+    const bodyClass = dialogStyles.body
+    if (!bodyClass) throw new Error('Dialog body class is missing')
+
     expect(dialog).toHaveAccessibleDescription('This cannot be undone.')
+    expect(screen.getByRole('heading', { name: 'Delete booking?' }).parentElement).toHaveClass(
+      bodyClass,
+    )
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
   })
 

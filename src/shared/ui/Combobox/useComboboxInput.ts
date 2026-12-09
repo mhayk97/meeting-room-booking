@@ -5,6 +5,7 @@ import {
   useState,
   type ChangeEvent,
   type ComponentProps,
+  type InputEvent,
   type KeyboardEvent,
   type MouseEvent,
   type Ref,
@@ -20,6 +21,10 @@ type UseComboboxInputOptions = Omit<
   value: string
   normalize: (text: string) => string
   filter?: (option: ComboboxOption, query: string) => boolean
+  /** Rewrites text as it is typed. Selection and committed values are not rewritten. */
+  formatDraft?: (value: string) => string
+  /** The draft after formatDraft, and only when that text changed. */
+  onDraftChange?: (value: string) => void
 }
 
 function assignRef<T>(ref: Ref<T> | undefined, node: T | null) {
@@ -38,8 +43,11 @@ export function useComboboxInput({
   value,
   normalize,
   filter,
+  formatDraft,
+  onDraftChange,
   onChange,
   onBlur,
+  onInput,
   onKeyDown,
   id,
   name,
@@ -84,6 +92,10 @@ export function useComboboxInput({
       if (type === useCombobox.stateChangeTypes.InputKeyDownEscape && !state.isOpen) {
         return { ...changes, inputValue: state.inputValue, selectedItem: state.selectedItem }
       }
+      // Only keystrokes are filtered. A chosen suggestion or a value set by the form stays as given.
+      if (type === useCombobox.stateChangeTypes.InputChange && formatDraft) {
+        return { ...changes, inputValue: formatDraft(changes.inputValue ?? '') }
+      }
       return changes
     },
   })
@@ -114,6 +126,11 @@ export function useComboboxInput({
     name,
     ...(id ? { id } : {}),
     'aria-labelledby': undefined,
+    onInput: (event: InputEvent<HTMLInputElement>) => {
+      const next = formatDraft ? formatDraft(event.currentTarget.value) : event.currentTarget.value
+      if (next !== inputValue) onDraftChange?.(next)
+      onInput?.(event)
+    },
     onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
       onKeyDown?.(event)
       if (event.key === 'Enter' && isOpen) confirmHighlightedOrTyped()

@@ -163,6 +163,64 @@ describe('BookingsPage: creating', () => {
     expect(field('End')).toHaveValue('12:33')
   })
 
+  it('validates a time when it is committed and clears the format error once the draft is valid', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Design review')
+    await user.click(screen.getByRole('button', { name: 'New booking' }))
+    const formatError = () => within(dialog()).queryByText('Enter a time, e.g. 09:30.')
+
+    await user.clear(field('Start'))
+    await user.type(field('Start'), '14')
+    expect(formatError()).not.toBeInTheDocument()
+
+    await user.tab()
+
+    expect(formatError()).toBeInTheDocument()
+
+    await user.type(field('Start'), 'a')
+    expect(field('Start')).toHaveValue('14')
+    expect(formatError()).toBeInTheDocument()
+
+    await user.type(field('Start'), ':3')
+    expect(field('Start')).toHaveValue('14:3')
+    expect(formatError()).toBeInTheDocument()
+
+    await user.type(field('Start'), '0')
+    expect(field('Start')).toHaveValue('14:30')
+    expect(formatError()).not.toBeInTheDocument()
+
+    await user.tab()
+
+    expect(field('Start')).toHaveValue('14:30')
+    expect(formatError()).not.toBeInTheDocument()
+  })
+
+  it('keeps a booking-rule error until the corrected time is committed', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Design review')
+    await user.click(screen.getByRole('button', { name: 'Book a time between 14:00–18:00' }))
+
+    await user.clear(field('Start'))
+    await user.type(field('Start'), '13:30')
+    await user.tab()
+
+    const overlap = () => within(dialog()).queryByText('This time overlaps another booking.')
+    expect(overlap()).toBeInTheDocument()
+
+    await user.clear(field('Start'))
+    await user.type(field('Start'), '15:00')
+    expect(field('Start')).toHaveValue('15:00')
+    expect(overlap()).toBeInTheDocument()
+
+    await user.tab()
+
+    expect(field('Start')).toHaveValue('15:00')
+    expect(field('End')).toHaveValue('16:00')
+    expect(overlap()).not.toBeInTheDocument()
+  })
+
   it('accepts a typed minute that is not on the 5-minute step', async () => {
     const user = userEvent.setup()
     renderPage()
