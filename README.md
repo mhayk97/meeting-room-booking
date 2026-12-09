@@ -2,9 +2,9 @@
 
 A single-page app for booking one meeting room. The working day is 09:00–18:00. There is no backend: [MSW](https://mswjs.io/) answers the API in the browser, and bookings are kept in memory. Refreshing the page restores the seed data.
 
-**Live demo:** TODO
+**Live demo:** https://meeting-room-booking-lyart.vercel.app/
 
-**Time spent:** TODO
+**Time spent:** about 5.5 hours of active work, excluding breaks
 
 ## Setup
 
@@ -101,4 +101,11 @@ The flag is read once, when the mock API starts. That create inserts a booking t
 - A booking becomes read-only at its start, including one that starts at the current minute.
 - An empty title clears a stored title on update.
 - The five-minute dropdown is a convenience. The rules accept any minute.
-- Persistence, authentication, multiple rooms, and notifications are out of scope. The mock is the API the deployed demo talks to.
+- The mock is the API the deployed demo talks to.
+
+## Not implemented
+
+- Persistence across refreshes
+- Authentication
+- More than one room
+- Notifications
