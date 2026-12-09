@@ -124,6 +124,32 @@ describe('Combobox', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
+  it('scrolls the highlighted option into view, and not when the pointer moves it', async () => {
+    const user = userEvent.setup()
+    const rects = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      if (this.getAttribute('role') === 'listbox') return new DOMRect(0, 100, 200, 80)
+      if (this.getAttribute('aria-selected') === 'true') return new DOMRect(0, 200, 200, 32)
+      return new DOMRect(0, 0, 200, 40)
+    })
+
+    try {
+      render(<ControlledCombobox />)
+      await user.click(screen.getByRole('combobox', { name: 'Start' }))
+
+      const menu = screen.getByRole('listbox')
+      expect(menu.scrollTop).toBe(52)
+
+      menu.scrollTop = 0
+      await user.hover(screen.getByRole('option', { name: '09:30' }))
+
+      expect(menu.scrollTop).toBe(0)
+    } finally {
+      rects.mockRestore()
+    }
+  })
+
   it('lets Escape close the menu before the dialog', async () => {
     const user = userEvent.setup()
     const onOpenChange = vi.fn()

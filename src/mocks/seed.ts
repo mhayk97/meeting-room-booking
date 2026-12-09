@@ -1,7 +1,6 @@
 import { addDays, toDateKey } from '@/features/bookings/domain/time'
 import type { Booking } from '@/features/bookings/domain/types'
 
-/** Demo data relative to `now`, so the app always opens with something to look at. */
 export function createSeedBookings(now: Date): Booking[] {
   const today = toDateKey(now)
   const tomorrow = addDays(today, 1)

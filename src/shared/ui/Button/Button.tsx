@@ -9,7 +9,6 @@ export type ButtonSize = 'sm' | 'md'
 export type ButtonProps = ComponentProps<'button'> & {
   variant?: ButtonVariant
   size?: ButtonSize
-  /** Shows a spinner and disables the button while an action is in progress. */
   isLoading?: boolean
 }
 

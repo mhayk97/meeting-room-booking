@@ -7,7 +7,6 @@ const dayFormatter = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
 })
 
-/** "Wednesday, December 9" for a valid YYYY-MM-DD key. */
 export function formatDayLabel(date: string): string {
   return dayFormatter.format(toLocalDateTime(date, 0))
 }
@@ -22,7 +21,6 @@ export function getRelativeDayLabel(
   return null
 }
 
-/** "45m", "2h", "1h 30m". */
 export function formatDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60

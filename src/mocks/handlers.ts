@@ -57,7 +57,6 @@ function validationErrorResponse(errors: BookingError[]) {
 
 type SaveResult = { booking: Booking } | { errors: BookingError[] }
 
-/** Runs the shared domain validation (plus the optional conflict simulation) and saves if valid. */
 function saveIfValid(
   input: BookingInput,
   save: (input: BookingInput) => Booking,

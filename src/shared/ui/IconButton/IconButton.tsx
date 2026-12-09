@@ -5,7 +5,6 @@ import styles from './IconButton.module.css'
 
 type IconButtonProps = Omit<ButtonProps, 'children' | 'aria-label'> & {
   icon: LucideIcon
-  /** Required: icon-only buttons need an accessible name. Also shown as a native tooltip. */
   label: string
 }
 

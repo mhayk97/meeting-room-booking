@@ -15,14 +15,13 @@ type ConfirmDialogProps = {
   onConfirm: () => void
   /** While true the dialog cannot be dismissed and the confirm button shows a spinner. */
   isConfirming?: boolean
-  /** E.g. when confirming again cannot succeed; the dialog can still be dismissed. */
+  /** Confirming again cannot succeed. The dialog can still be dismissed. */
   isConfirmDisabled?: boolean
   tone?: 'danger' | 'primary'
-  /** Extra content above the actions, e.g. an error alert. */
   children?: ReactNode
 }
 
-/** Confirmation for important actions. Initial focus lands on Cancel, the safe choice. */
+/** Cancel comes first, so it receives the initial focus. */
 export function ConfirmDialog({
   open,
   onOpenChange,

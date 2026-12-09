@@ -12,7 +12,6 @@ const booking = (id: string, start: string, end: string, date = TODAY): Booking 
   end,
 })
 
-/** Compact view of segments: kind, range and the kind-specific flag. */
 const describeSegments = (segments: ScheduleSegment[]) =>
   segments.map((segment) => {
     const { start, end } = segment.range

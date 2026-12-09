@@ -12,14 +12,12 @@ export type BookingStatus = 'upcoming' | 'in-progress' | 'ended'
 
 export type ScheduleSegment =
   | { kind: 'booking'; range: TimeRange; booking: Booking; status: BookingStatus }
-  /** `isBookable`: the gap is long enough for the minimum duration, at any minute. */
   | { kind: 'free'; range: TimeRange; isBookable: boolean }
   | { kind: 'past'; range: TimeRange }
 
 export type DaySchedule = {
   segments: ScheduleSegment[]
   bookingCount: number
-  /** Total length of the bookable free intervals. */
   availableMinutes: number
 }
 
@@ -30,10 +28,6 @@ function getBookingStatus(booking: Booking, end: number, now: Date): BookingStat
   return toLocalDateTime(booking.date, end).getTime() <= now.getTime() ? 'ended' : 'in-progress'
 }
 
-/**
- * Splits the working day into consecutive segments sorted by start:
- * bookings, free time, and time that has already passed (neither booked nor bookable).
- */
 export function buildDaySchedule(date: string, bookings: Booking[], now: Date): DaySchedule {
   const bookingSegments = bookings
     .filter((booking) => booking.date === date)

@@ -8,7 +8,6 @@ type SkeletonProps = {
   className?: string
 }
 
-/** Decorative placeholder; the loading container is responsible for announcing the state. */
 export function Skeleton({ width = '100%', height = 16, className }: SkeletonProps) {
   return <span className={cx(styles.skeleton, className)} style={{ width, height }} aria-hidden />
 }

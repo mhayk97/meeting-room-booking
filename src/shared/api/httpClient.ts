@@ -3,7 +3,6 @@ export type ApiErrorDetail = {
   code: string
 }
 
-/** Error body shape shared by the client and the (mock) server. */
 export type ApiErrorBody = {
   code: string
   message: string

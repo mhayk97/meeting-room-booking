@@ -26,14 +26,6 @@ type UseBookingFormOptions = {
   onSaved: (booking: Booking) => void
 }
 
-/**
- * State and behaviour of the create/edit form:
- * - availability comes from the bookings of the date selected in the form (which may differ
- *   from the page date when editing), and submit waits until they are loaded;
- * - if they could not be (re)loaded, availability is unknown and submit stays blocked;
- * - on a server error the entered values are kept; after a 409 the refreshed bookings
- *   re-run validation so the conflicting field is highlighted.
- */
 export function useBookingForm({ mode, now, onSaved }: UseBookingFormOptions) {
   const booking = mode.type === 'edit' ? mode.booking : undefined
   const queryClient = useQueryClient()

@@ -6,7 +6,6 @@ import type { Booking, BookingField, TimeRange } from '../domain/types'
 import { BOOKING_ERROR_MESSAGES } from './errorMessages'
 import { getDefaultSlot } from './timeOptions'
 
-/** Raw input values; times are HH:mm or '' when nothing is selected. */
 export type BookingFormValues = Record<BookingField, string>
 
 export type BookingFormMode =
@@ -51,7 +50,6 @@ export function toUpdatePayload(values: BookingFormValues): UpdateBookingPayload
   return { date: values.date, start: values.start, end: values.end, title: values.title.trim() }
 }
 
-/** Domain validation mapped to one message per field (the first, most fundamental error wins). */
 export function validateBookingForm(
   values: BookingFormValues,
   bookings: Booking[],

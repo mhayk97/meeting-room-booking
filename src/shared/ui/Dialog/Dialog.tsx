@@ -10,15 +10,12 @@ type DialogProps = {
   onOpenChange: (open: boolean) => void
   title: string
   description?: string
-  /** While true (e.g. a form is submitting) the dialog cannot be dismissed. */
+  /** While true the dialog cannot be dismissed, for example while a form is submitting. */
   isBusy?: boolean
   children: ReactNode
 }
 
-/**
- * Modal dialog. Radix handles focus trapping, Escape, focus return and ARIA labelling.
- * Clicking outside does not close it, so an accidental click cannot discard form input.
- */
+/** Clicking outside does not close the dialog, so a stray click cannot discard what was typed. */
 export function Dialog({
   open,
   onOpenChange,
@@ -69,7 +66,6 @@ export function Dialog({
   )
 }
 
-/** Right-aligned action row; buttons stretch and stack (primary on top) on narrow screens. */
 export function DialogActions({ children }: { children: ReactNode }) {
   return <div className={styles.actions}>{children}</div>
 }

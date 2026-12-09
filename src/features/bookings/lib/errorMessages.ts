@@ -30,7 +30,6 @@ const isBookingField = (field: string): field is BookingField => BOOKING_FIELDS.
 const isBookingErrorCode = (code: string): code is BookingErrorCode =>
   Object.hasOwn(BOOKING_ERROR_MESSAGES, code)
 
-/** Field errors from a 422 response, so they can be shown next to the inputs. */
 export function getServerFieldErrors(error: Error): { field: BookingField; message: string }[] {
   if (!isApiError(error, 422)) return []
 

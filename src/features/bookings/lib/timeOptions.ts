@@ -3,18 +3,17 @@ import { MAX_BOOKING_DURATION_MINUTES, MIN_BOOKING_DURATION_MINUTES } from '../d
 import { formatTime, parseTime } from '../domain/time'
 import type { Booking, TimeRange } from '../domain/types'
 
-/** UI granularity of the time pickers; the domain itself accepts any minute. */
+/** Suggestions are every 5 minutes. A booking can still start and end on any minute. */
 export const TIME_STEP_MINUTES = 5
 export const DEFAULT_BOOKING_DURATION_MINUTES = 60
 
 export type TimeOption = { value: string; label: string }
 
-/** Trims typed text. Only a full HH:mm is a time; anything else is left for validation to explain. */
+/** Trims only. Shorthand such as "930" is not a time. */
 export function normalizeTimeInput(text: string): string {
   return text.trim()
 }
 
-/** Whether a suggested HH:mm starts with the text being typed ("10:0" matches 10:05). */
 export function matchesTimeQuery(value: string, query: string): boolean {
   return value.startsWith(query)
 }
@@ -28,17 +27,13 @@ const range = (from: number, to: number) => {
   return values
 }
 
-/**
- * Step-aligned start times that leave room for the minimum duration inside a free interval.
- * A free gap of 10:03–10:33 yields nothing: the first aligned start, 10:05, cannot fit 30 minutes.
- */
+/** 5-minute starts that fit the minimum duration. A 10:03–10:33 gap has none. */
 export function buildStartOptions(freeIntervals: TimeRange[]): number[] {
   return freeIntervals.flatMap((interval) =>
     range(roundUpToStep(interval.start), interval.end - MIN_BOOKING_DURATION_MINUTES),
   )
 }
 
-/** End times for `start`: minimum to maximum duration, never past the end of its free interval. */
 export function buildEndOptions(start: number, freeIntervals: TimeRange[]): number[] {
   const interval = freeIntervals.find((free) => free.start <= start && start < free.end)
   if (!interval) return []
@@ -52,12 +47,10 @@ const findIntervalForStart = (start: number, freeIntervals: TimeRange[]) =>
     (free) => free.start <= start && start + MIN_BOOKING_DURATION_MINUTES <= free.end,
   )
 
-/** Any start a booking can have here, aligned to the step or not (e.g. an existing 10:03). */
 export function isAvailableStart(start: number, freeIntervals: TimeRange[]): boolean {
   return findIntervalForStart(start, freeIntervals) !== undefined
 }
 
-/** Whether `start`–`end` fits a free interval with a valid duration, regardless of the step. */
 export function isAvailableEnd(start: number, end: number, freeIntervals: TimeRange[]): boolean {
   const interval = findIntervalForStart(start, freeIntervals)
   return (
@@ -67,15 +60,11 @@ export function isAvailableEnd(start: number, end: number, freeIntervals: TimeRa
   )
 }
 
-/** True if the day still has a free interval long enough for the minimum duration. */
 export function hasBookableTime(date: string, bookings: Booking[], now: Date): boolean {
   return hasAvailableSlot(date, bookings, now)
 }
 
-/**
- * One hour when it fits, otherwise the latest exact minute the interval allows.
- * This does not follow the suggestion step, so a 10:03–10:33 gap ends at 10:33.
- */
+/** One hour when it fits, otherwise the interval's exact end, not the next 5-minute mark. */
 export function getDefaultEnd(start: number, freeIntervals: TimeRange[]): number | null {
   const interval = findIntervalForStart(start, freeIntervals)
   if (!interval) return null
@@ -85,7 +74,6 @@ export function getDefaultEnd(start: number, freeIntervals: TimeRange[]): number
   return preferred <= latest ? preferred : latest
 }
 
-/** First bookable slot starting at or after `preferredStart` (e.g. the clicked free block). */
 export function getDefaultSlot(freeIntervals: TimeRange[], preferredStart = 0): TimeRange | null {
   for (const interval of freeIntervals) {
     if (interval.end <= preferredStart) continue
@@ -96,10 +84,7 @@ export function getDefaultSlot(freeIntervals: TimeRange[], preferredStart = 0): 
   return null
 }
 
-/**
- * Keeps the current end when it still fits the new start.
- * An unparseable or unavailable start leaves the end untouched.
- */
+/** Leaves the end unchanged when the start is incomplete or cannot be booked. */
 export function adjustEndForStart(start: string, end: string, freeIntervals: TimeRange[]): string {
   const startMinutes = parseTime(start)
   if (startMinutes === null || !isAvailableStart(startMinutes, freeIntervals)) return end
@@ -113,11 +98,7 @@ export function adjustEndForStart(start: string, end: string, freeIntervals: Tim
   return defaultEnd === null ? end : formatTime(defaultEnd)
 }
 
-/**
- * Suggestions for the step-aligned times. A selected time is always listed, so it can be
- * highlighted: a valid off-step time (e.g. a typed or existing 10:03) as is, a time that is
- * no longer available (e.g. someone booked it meanwhile) marked as such.
- */
+/** Always lists the selected time, and marks it unavailable when it no longer fits. */
 function toSelectOptions(
   available: number[],
   selected: string,
@@ -140,7 +121,7 @@ function toSelectOptions(
   return options
 }
 
-/** `freeIntervals` is null while availability is unknown: only the selection is listed, unmarked. */
+/** Unknown availability lists only the current value, without marking it unavailable. */
 export function buildTimeFieldOptions(
   freeIntervals: TimeRange[] | null,
   start: string,

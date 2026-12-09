@@ -9,7 +9,6 @@ type TimeFieldProps = Omit<
   options: readonly ComboboxOption[]
 }
 
-/** Time entry: type an exact minute or pick a 5-minute suggestion. */
 export function TimeField({ options, placeholder = 'HH:mm', ...props }: TimeFieldProps) {
   return (
     <Combobox

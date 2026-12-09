@@ -11,7 +11,6 @@ import { buildDaySchedule, getDuration, type ScheduleSegment } from '../../lib/s
 import styles from './DayTimeline.module.css'
 
 type TimelineActions = {
-  /** A bookable free block was chosen; the form preselects the first slot in `range`. */
   onCreate: (range: TimeRange) => void
   onEdit: (booking: Booking) => void
   onDelete: (booking: Booking) => void
@@ -33,10 +32,6 @@ function formatSummary(bookingCount: number, availableMinutes: number): string {
   return `${bookingCount === 1 ? '1 booking' : `${bookingCount} bookings`} · ${availability}`
 }
 
-/**
- * The working day as a chronological list; row height grows with duration.
- * An empty day still shows the timeline so free and past time are visible.
- */
 export function DayTimeline({ date, bookings, now, ...actions }: DayTimelineProps) {
   const { segments, bookingCount, availableMinutes } = buildDaySchedule(date, bookings, now)
 
@@ -73,7 +68,6 @@ const BOOKING_STATUS_LABELS = { 'in-progress': 'In progress', ended: 'Ended' } a
 type SegmentContent = {
   className: string | undefined
   title: ReactNode
-  /** Right-hand side of the block: status badge, booking actions or the "Book" hint. */
   aside?: ReactNode
 }
 

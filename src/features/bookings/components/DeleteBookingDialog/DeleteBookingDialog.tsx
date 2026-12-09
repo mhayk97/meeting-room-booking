@@ -18,7 +18,6 @@ function describeBooking(booking: Booking): string {
   return booking.title ? `"${booking.title}" on ${when}` : `The booking on ${when}`
 }
 
-/** Render it only while open. A booking that is already gone (404) counts as deleted. */
 export function DeleteBookingDialog({ booking, onClose }: DeleteBookingDialogProps) {
   const deleteBooking = useDeleteBooking()
   const errorMessage = deleteBooking.error && getMutationErrorMessage(deleteBooking.error, 'delete')
@@ -29,6 +28,7 @@ export function DeleteBookingDialog({ booking, onClose }: DeleteBookingDialogPro
     deleteBooking.mutate(booking, {
       onSuccess: onClose,
       onError: (error) => {
+        // Already gone: nothing left to confirm.
         if (isApiError(error, 404)) onClose()
       },
     })

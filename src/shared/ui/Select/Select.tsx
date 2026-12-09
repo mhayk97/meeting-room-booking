@@ -4,7 +4,6 @@ import { cx } from '@/shared/lib/cx'
 import controls from '../controls.module.css'
 import styles from './Select.module.css'
 
-/** Native select (best keyboard and mobile support) with consistent styling. */
 export function Select({ className, children, ...props }: ComponentProps<'select'>) {
   return (
     <span className={cx(styles.wrapper, className)}>

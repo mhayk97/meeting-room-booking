@@ -8,13 +8,26 @@ async function enableMocking(): Promise<void> {
   await startMockApi()
 }
 
+function showStartupError(root: HTMLElement) {
+  const message = document.createElement('p')
+  message.className = 'startup-error'
+  message.setAttribute('role', 'alert')
+  message.textContent = 'The booking service could not be started. Refresh the page to try again.'
+  root.replaceChildren(message)
+}
+
 const rootElement = document.getElementById('root')
 if (!rootElement) throw new Error('Root element #root not found')
 
-void enableMocking().then(() => {
-  createRoot(rootElement).render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  )
-})
+enableMocking()
+  .then(() => {
+    createRoot(rootElement).render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    )
+  })
+  .catch((error: Error) => {
+    console.error(error)
+    showStartupError(rootElement)
+  })

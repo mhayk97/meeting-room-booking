@@ -16,7 +16,6 @@ type AlertProps = {
   tone?: AlertTone
   title?: string
   children?: ReactNode
-  /** Optional action, e.g. a retry button. */
   action?: ReactNode
   className?: string
 }

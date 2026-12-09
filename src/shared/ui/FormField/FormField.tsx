@@ -13,7 +13,6 @@ type FormFieldProps = {
   error?: string
   hint?: string
   className?: string
-  /** Receives the props that connect the control to its label, hint and error. */
   children: (control: FieldControlProps) => ReactNode
 }
 

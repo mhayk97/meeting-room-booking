@@ -11,7 +11,6 @@ export type UpdateBookingVariables = {
   changes: UpdateBookingPayload
 }
 
-/** Refetches the given dates once each; resolves when active queries are refreshed. */
 function refreshDates(queryClient: QueryClient, dates: string[]) {
   return Promise.all(
     [...new Set(dates)].map((date) =>

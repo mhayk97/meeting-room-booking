@@ -7,11 +7,7 @@ import { toTimeRange } from './rules'
 import { isValidDate, toDateKey } from './time'
 import type { Booking, TimeRange } from './types'
 
-/**
- * Earliest minute that can still be booked on `date`:
- * the start of the working day for future dates, the current minute (rounded up) for today,
- * and null for past or invalid dates.
- */
+/** A partial current minute rounds up, so the minute already underway cannot be booked. */
 export function getEarliestBookableMinute(date: string, now: Date): number | null {
   if (!isValidDate(date)) return null
 
@@ -25,10 +21,6 @@ export function getEarliestBookableMinute(date: string, now: Date): number | nul
   return Math.max(WORKING_DAY_START_MINUTES, nowMinutes)
 }
 
-/**
- * Free time ranges within the working day on `date`, sorted by start.
- * `excludeId` treats the booking being edited as free time.
- */
 export function getFreeIntervals(
   date: string,
   bookings: Booking[],
@@ -61,7 +53,6 @@ export function getFreeIntervals(
   return free
 }
 
-/** True if at least one free interval fits the minimum booking duration. */
 export function hasAvailableSlot(
   date: string,
   bookings: Booking[],

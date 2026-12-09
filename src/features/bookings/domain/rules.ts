@@ -12,7 +12,6 @@ export function isStartBeforeEnd(range: TimeRange): boolean {
   return range.start < range.end
 }
 
-/** Checks a single time point; both working-day boundaries are inclusive. */
 export function isWithinWorkingHours(minutes: number): boolean {
   return minutes >= WORKING_DAY_START_MINUTES && minutes <= WORKING_DAY_END_MINUTES
 }
@@ -29,7 +28,6 @@ export function rangesOverlap(a: TimeRange, b: TimeRange): boolean {
   return a.start < b.end && b.start < a.end
 }
 
-/** Parses a slot into a range; null if a time is invalid or start is not before end. */
 export function toTimeRange(slot: Pick<Booking, 'start' | 'end'>): TimeRange | null {
   const start = parseTime(slot.start)
   const end = parseTime(slot.end)
@@ -39,11 +37,6 @@ export function toTimeRange(slot: Pick<Booking, 'start' | 'end'>): TimeRange | n
   return isStartBeforeEnd(range) ? range : null
 }
 
-/**
- * Finds a booking on `date` that overlaps `range`.
- * `excludeId` skips the booking being edited so it never conflicts with itself.
- * Ranges where start is not before end never overlap anything.
- */
 export function findOverlappingBooking(
   date: string,
   range: TimeRange,
@@ -78,7 +71,6 @@ export function canModifyBooking(booking: Booking, now: Date): boolean {
   return toLocalDateTime(booking.date, start).getTime() > now.getTime()
 }
 
-/** Trims the title; an empty title becomes undefined. */
 export function normalizeTitle(title: string | undefined): string | undefined {
   const trimmed = title?.trim()
   return trimmed ? trimmed : undefined
@@ -88,10 +80,6 @@ export function isTitleTooLong(title: string | undefined): boolean {
   return (normalizeTitle(title)?.length ?? 0) > TITLE_MAX_LENGTH
 }
 
-/**
- * Validates a booking against all business rules.
- * `bookings` are the existing bookings (any date); `excludeId` is the booking being edited.
- */
 export function validateBookingInput(
   input: BookingInput,
   bookings: Booking[],

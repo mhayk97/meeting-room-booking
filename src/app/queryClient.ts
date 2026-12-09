@@ -3,7 +3,6 @@ import { isApiError } from '@/shared/api/httpClient'
 
 const MAX_QUERY_RETRIES = 2
 
-/** Client errors (4xx) will not succeed on retry; network and server errors might. */
 export function shouldRetryQuery(failureCount: number, error: Error): boolean {
   if (isApiError(error) && error.status >= 400 && error.status < 500) return false
   return failureCount < MAX_QUERY_RETRIES

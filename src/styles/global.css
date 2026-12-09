@@ -42,6 +42,12 @@ textarea {
   outline-offset: 2px;
 }
 
+.startup-error {
+  max-width: 36rem;
+  margin: var(--space-10) auto;
+  padding: 0 var(--space-4);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
