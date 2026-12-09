@@ -1,0 +1,209 @@
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.summary {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.segments {
+  /* Rows start at a single-line block height and grow per minute beyond 30 minutes */
+  --row-base-height: 44px;
+  --minute-height: 0.4px;
+  --time-column: 44px;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--time-column) 1fr;
+  gap: var(--space-3);
+  min-height: calc(
+    var(--row-base-height) + max(0px, (var(--duration) - 30) * var(--minute-height))
+  );
+}
+
+.time,
+.dayEnd {
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-subtle);
+}
+
+/* Centred within the base height, so it lines up with the block's first line */
+.time {
+  display: flex;
+  align-items: center;
+  height: var(--row-base-height);
+}
+
+.dayEnd {
+  width: var(--time-column);
+  margin-top: calc(-1 * var(--space-3));
+}
+
+.block {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+}
+
+/* Title and time share a line; min-height matches small buttons placed in the aside */
+.blockInfo {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: center;
+  column-gap: var(--space-3);
+  row-gap: 2px;
+  min-width: 0;
+  min-height: var(--control-height-sm);
+}
+
+.blockAside {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-height-sm);
+}
+
+.blockTitle {
+  min-width: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.blockMeta {
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.booking {
+  border-color: var(--color-primary-border);
+  border-left: 3px solid var(--color-primary);
+  background-color: var(--color-primary-soft);
+}
+
+.booking .blockTitle {
+  color: var(--color-primary-text);
+}
+
+.ended {
+  border-color: var(--color-border);
+  border-left-color: var(--color-border-strong);
+  background-color: var(--color-surface-muted);
+}
+
+.ended .blockTitle {
+  color: var(--color-text-muted);
+}
+
+.status {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.live::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-success);
+}
+
+.free {
+  border: 1px dashed var(--color-success-border);
+  background-color: var(--color-success-soft);
+}
+
+.free .blockTitle {
+  color: var(--color-success);
+}
+
+.tooShort {
+  border: 1px dashed var(--color-border-strong);
+}
+
+.tooShort .blockTitle {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+}
+
+.past {
+  border-color: var(--color-border);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-surface-muted) 0 6px,
+    var(--color-surface) 6px 12px
+  );
+}
+
+.past .blockTitle {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-subtle);
+}
+
+.skeletonBlock {
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 560px) {
+  .segments {
+    --row-base-height: 60px;
+    --minute-height: 0.3px;
+    --time-column: 38px;
+  }
+
+  .row {
+    gap: var(--space-2);
+  }
+
+  .time {
+    display: block;
+    height: auto;
+    padding-top: var(--space-2);
+  }
+
+  .block {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .blockInfo {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    min-height: 0;
+  }
+
+  .blockAside {
+    min-height: 0;
+  }
+}

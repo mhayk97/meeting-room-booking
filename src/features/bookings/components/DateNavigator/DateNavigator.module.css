@@ -1,0 +1,66 @@
+.navigator {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 15rem;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.badge {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Anchored to the right edge; the Today slot sits to the left of the date input */
+.jump {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.dateInput {
+  width: auto;
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+/* Stack before the single row would wrap */
+@media (max-width: 680px) {
+  .navigator {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .stepper {
+    justify-content: space-between;
+  }
+
+  .label {
+    flex: 1;
+    flex-wrap: wrap;
+    min-width: 0;
+    text-align: center;
+  }
+}
